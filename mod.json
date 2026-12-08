@@ -1,0 +1,18 @@
+{
+  "geode": "6.0.0",
+  "gd": {
+    "win": "2.2091",
+    "mac": "2.2091",
+    "android": "2.2091",
+    "ios": "2.2091"
+  },
+  "id": "dav.megadav",
+  "name": "MegaDav",
+  "version": "1.0.0",
+  "developer": "DavStudio",
+  "description": "touch-first mega hack panel with noclip, safe mode, speed, fps unlock, spam assist and click assist.",
+  "tags": [
+    "gameplay",
+    "utility"
+  ]
+}
