@@ -1,41 +1,115 @@
 #pragma once
 
+#define MEGADAV_TEXTS(X) \
+    X(Title, "MegaDav", "MegaDav") \
+    X(Beta, "BETA", "BETA") \
+    X(Credits, "v1.3.0 pre-release  DavStudio", "v1.3.0 pre-release  DavStudio") \
+    X(TabHacks, "Hacks", "Trucos") \
+    X(TabAssist, "Assists", "Asistentes") \
+    X(TabSpeed, "Speed", "Velocidad") \
+    X(TabVisual, "Visual", "Visual") \
+    X(TabConfig, "Config", "Ajustes") \
+    X(NoClip, "NoClip", "NoClip") \
+    X(Player1, "Player 1", "Jugador 1") \
+    X(Player2, "Player 2", "Jugador 2") \
+    X(PracticeOnly, "Practice Only", "Solo practica") \
+    X(SafeMode, "Safe Mode", "Modo seguro") \
+    X(AutoSafe, "Auto Safe", "Seguro auto") \
+    X(ShowBadge, "Safe Badge", "Aviso seguro") \
+    X(JumpHack, "Jump Hack", "Salto libre") \
+    X(NoParticles, "No Particles", "Sin particulas") \
+    X(NoTrail, "No Trail", "Sin estela") \
+    X(HideUi, "Hide UI", "Ocultar UI") \
+    X(Speed, "Speed", "Velocidad") \
+    X(SpeedSlider, "Speed Slider", "Barra de velocidad") \
+    X(SpeedPreset, "Speed Preset", "Velocidad rapida") \
+    X(Fps, "FPS Unlock", "FPS libres") \
+    X(FpsLocked, "Locked on mobile", "Bloqueado en movil") \
+    X(Spam, "Spam Assist", "Spam Assist") \
+    X(SpamTrigger, "Trigger", "Activacion") \
+    X(TrigHold, "Hold", "Mantener") \
+    X(TrigTaps, "Fast taps", "Toques rapidos") \
+    X(SpamTriggerCps, "Trigger CPS", "CPS de inicio") \
+    X(SpamHold, "Hold %", "Mantener %") \
+    X(SpamMatch, "Match My CPS", "Igualar mis CPS") \
+    X(SpamQuick, "Quick Start", "Inicio rapido") \
+    X(SpamStraight, "Straight Flight", "Vuelo recto") \
+    X(SpamUfo, "UFO Straight", "UFO recto") \
+    X(SpamPath, "Wave Path", "Ruta wave") \
+    X(PathFlat, "Flat", "Plano") \
+    X(PathUp, "Up", "Arriba") \
+    X(PathDown, "Down", "Abajo") \
+    X(SpamAngle, "Wave Angle", "Angulo wave") \
+    X(CpsCube, "Cube CPS", "CPS cubo") \
+    X(CpsShip, "Ship CPS", "CPS nave") \
+    X(CpsBall, "Ball CPS", "CPS bola") \
+    X(CpsUfo, "UFO CPS", "CPS ufo") \
+    X(CpsWave, "Wave CPS", "CPS wave") \
+    X(CpsRobot, "Robot CPS", "CPS robot") \
+    X(CpsSpider, "Spider CPS", "CPS arana") \
+    X(CpsSwing, "Swing CPS", "CPS swing") \
+    X(Click, "Click Assist", "Click Assist") \
+    X(ClickAll, "Ticks All", "Ticks todos") \
+    X(ClickWave, "Ticks Wave", "Ticks wave") \
+    X(ClickShip, "Ticks Ship", "Ticks nave") \
+    X(ClickPreset, "Click Preset", "Preajuste click") \
+    X(ClickScope, "Apply To", "Aplicar a") \
+    X(ScopeAll, "All modes", "Todos") \
+    X(ScopeWave, "Wave only", "Solo wave") \
+    X(ScopeOther, "No wave", "Sin wave") \
+    X(StatusHud, "Assist Status", "Estado asistente") \
+    X(Glass, "Liquid Glass", "Liquid Glass") \
+    X(GlassOpacity, "Glass Opacity", "Opacidad") \
+    X(GlassShine, "Glass Shine", "Brillo cristal") \
+    X(Dim, "Backdrop Dim", "Oscurecer fondo") \
+    X(Theme, "Theme", "Tema") \
+    X(Colors, "Colors", "Colores") \
+    X(Custom, "Custom", "Propio") \
+    X(AccentR, "Accent Red", "Acento rojo") \
+    X(AccentG, "Accent Green", "Acento verde") \
+    X(AccentB, "Accent Blue", "Acento azul") \
+    X(PanelR, "Panel Red", "Panel rojo") \
+    X(PanelG, "Panel Green", "Panel verde") \
+    X(PanelB, "Panel Blue", "Panel azul") \
+    X(InkR, "Text Red", "Texto rojo") \
+    X(InkG, "Text Green", "Texto verde") \
+    X(InkB, "Text Blue", "Texto azul") \
+    X(ResetColors, "Reset Colors", "Restaurar colores") \
+    X(ResetSpam, "Reset Spam", "Restaurar spam") \
+    X(CpsHud, "CPS Counter", "Contador CPS") \
+    X(ClicksHud, "Click Counter", "Contador de clics") \
+    X(DeathsHud, "Noclip Hits", "Golpes noclip") \
+    X(TimerHud, "Attempt Timer", "Tiempo de intento") \
+    X(UiScale, "UI Scale", "Escala de UI") \
+    X(Launcher, "Button Style", "Estilo del boton") \
+    X(LaunchWhite, "White", "Blanco") \
+    X(LaunchAccent, "Accent", "Acento") \
+    X(LaunchGlass, "Glass", "Cristal") \
+    X(Language, "Language", "Idioma") \
+    X(LanguageName, "English", "Espanol") \
+    X(Tutorial, "Replay Tutorial", "Ver tutorial") \
+    X(ResetAll, "Reset All", "Restaurar todo") \
+    X(About, "About", "Acerca de") \
+    X(AboutSub, "1.3 beta pre-release", "1.3 beta pre-release") \
+    X(On, "ON", "ACTIVO") \
+    X(Off, "OFF", "APAGADO") \
+    X(Hint, "Tap a card to change it. The gear opens its settings.", "Toca una tarjeta para cambiarla. La tuerca abre sus ajustes.") \
+    X(Badge, "SAFE MODE", "MODO SEGURO") \
+    X(Next, "Next", "Sig.") \
+    X(Back, "Back", "Atras") \
+    X(Skip, "Skip", "Saltar") \
+    X(Done, "Done", "Listo")
+
 namespace megadav {
 
 enum class Text {
-    Title,
-    TabHacks,
-    TabAssist,
-    TabSpeed,
-    TabConfig,
-    NoClip,
-    Player1,
-    Player2,
-    SafeMode,
-    AutoSafe,
-    Speed,
-    Fps,
-    Spam,
-    SpamCps,
-    SpamHold,
-    Click,
-    ClickTicks,
-    Language,
-    LanguageName,
-    Tutorial,
-    On,
-    Off,
-    Hint,
-    Badge,
-    Next,
-    Back,
-    Skip,
-    Done,
-    Credits,
+#define MEGADAV_ENUM(name, en, es) name,
+    MEGADAV_TEXTS(MEGADAV_ENUM)
+#undef MEGADAV_ENUM
     Count
 };
 
-constexpr int TUTORIAL_STEPS = 5;
+constexpr int TUTORIAL_STEPS = 6;
 
 char const* tr(Text text);
 char const* tutorialTitle(int step);

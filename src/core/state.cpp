@@ -1,14 +1,118 @@
 #include "state.hpp"
 #include "lang.hpp"
+#include "theme.hpp"
 #include <algorithm>
+#include <string>
 
 using namespace geode::prelude;
 
 namespace megadav {
 
 namespace {
+
+constexpr char const* MODE_KEYS[SPAM_MODES] = { "cube", "ship", "ball", "ufo", "wave", "robot", "spider", "swing" };
+
+struct Reader {
+    template <class T>
+    void operator()(char const* key, T& value) const {
+        value = Mod::get()->getSavedValue<T>(key, value);
+    }
+
+    void operator()(char const* key, float& value) const {
+        value = static_cast<float>(Mod::get()->getSavedValue<double>(key, static_cast<double>(value)));
+    }
+};
+
+struct Writer {
+    template <class T>
+    void operator()(char const* key, T& value) const {
+        Mod::get()->setSavedValue<T>(key, value);
+    }
+
+    void operator()(char const* key, float& value) const {
+        Mod::get()->setSavedValue<double>(key, static_cast<double>(value));
+    }
+};
+
+template <class F>
+void visit(State& s, F&& f) {
+    f("noclip", s.noclip);
+    f("noclip-p1", s.noclipP1);
+    f("noclip-p2", s.noclipP2);
+    f("noclip-practice", s.noclipPractice);
+    f("safe-mode", s.safeMode);
+    f("auto-safe", s.autoSafe);
+    f("show-badge", s.showBadge);
+    f("jump-hack", s.jumpHack);
+    f("no-particles", s.noParticles);
+    f("no-trail", s.noTrail);
+    f("hide-ui", s.hideUi);
+    f("speed-on", s.speedOn);
+    f("speed", s.speed);
+    f("spam", s.spam);
+    f("spam-trigger", s.spamTrigger);
+    f("spam-trigger-cps", s.spamTriggerCps);
+    f("spam-hold", s.spamHold);
+    f("spam-match", s.spamMatch);
+    f("spam-quick", s.spamQuick);
+    f("spam-straight", s.spamStraight);
+    f("spam-ufo-straight", s.spamUfoStraight);
+    f("spam-path", s.spamPath);
+    f("spam-angle", s.spamAngle);
+    for (int i = 0; i < SPAM_MODES; ++i) {
+        std::string const key = std::string("spam-cps-") + MODE_KEYS[i];
+        f(key.c_str(), s.spamCps[i]);
+    }
+    f("click", s.click);
+    f("click-ticks", s.clickAll);
+    f("click-wave", s.clickWave);
+    f("click-ship", s.clickShip);
+    f("click-scope", s.clickScope);
+    f("hud-status", s.statusHud);
+    f("hud-cps", s.cpsHud);
+    f("hud-clicks", s.clicksHud);
+    f("hud-deaths", s.deathsHud);
+    f("hud-timer", s.timerHud);
+    f("glass", s.glass);
+    f("glass-opacity", s.glassOpacity);
+    f("glass-shine", s.glassShine);
+    f("dim", s.dim);
+    f("theme", s.theme);
+    f("accent", s.accent);
+    f("panel", s.panel);
+    f("ink", s.ink);
+    f("ui-scale", s.uiScale);
+    f("launcher", s.launcher);
+    f("english", s.english);
+    f("tutorial-done", s.tutorialDone);
+}
+
+void sanitize(State& s) {
+    s.speed = std::clamp(s.speed, 0.25f, 5.f);
+    s.spamTrigger = std::clamp(s.spamTrigger, 0, 1);
+    s.spamTriggerCps = std::clamp(s.spamTriggerCps, 3, 30);
+    s.spamHold = std::clamp(s.spamHold, 10, 90);
+    s.spamPath = std::clamp(s.spamPath, -1, 1);
+    s.spamAngle = std::clamp(s.spamAngle, 5, 35);
+    for (int& cps : s.spamCps) {
+        cps = cps <= 0 ? 0 : std::clamp(cps, 2, 60);
+    }
+    s.clickAll = std::clamp(s.clickAll, 1, 80);
+    s.clickWave = std::clamp(s.clickWave, 1, 80);
+    s.clickShip = std::clamp(s.clickShip, 1, 80);
+    s.clickScope = std::clamp(s.clickScope, 0, 2);
+    s.glassOpacity = std::clamp(s.glassOpacity, 20, 100);
+    s.dim = std::clamp(s.dim, 0, 90);
+    s.theme = std::clamp(s.theme, -1, 11);
+    s.accent &= 0xFFFFFF;
+    s.panel &= 0xFFFFFF;
+    s.ink &= 0xFFFFFF;
+    s.uiScale = std::clamp(s.uiScale, 70, 120);
+    s.launcher = std::clamp(s.launcher, 0, 2);
+}
+
 double baseInterval = 0.0;
-bool fpsApplied = false;
+
 }
 
 State& state() {
@@ -17,50 +121,23 @@ State& state() {
 }
 
 void loadState() {
-    auto* mod = Mod::get();
     auto& s = state();
-    s.noclip = mod->getSavedValue<bool>("noclip", false);
-    s.noclipP1 = mod->getSavedValue<bool>("noclip-p1", true);
-    s.noclipP2 = mod->getSavedValue<bool>("noclip-p2", true);
-    s.safeMode = mod->getSavedValue<bool>("safe-mode", true);
-    s.autoSafe = mod->getSavedValue<bool>("auto-safe", true);
-    s.speedOn = mod->getSavedValue<bool>("speed-on", false);
-    s.speed = static_cast<float>(mod->getSavedValue<double>("speed", 1.0));
-    s.fpsOn = mod->getSavedValue<bool>("fps-on", false);
-    s.fps = mod->getSavedValue<int>("fps", 60);
-    s.spam = mod->getSavedValue<bool>("spam", false);
-    s.spamCps = mod->getSavedValue<int>("spam-cps", 20);
-    s.spamHold = mod->getSavedValue<int>("spam-hold", 50);
-    s.click = mod->getSavedValue<bool>("click", false);
-    s.clickTicks = mod->getSavedValue<int>("click-ticks", 2);
-    s.english = mod->getSavedValue<bool>("english", true);
-    s.tutorialDone = mod->getSavedValue<bool>("tutorial-done", false);
-    s.speed = std::clamp(s.speed, 0.25f, 5.f);
-    s.fps = std::clamp(s.fps, 30, 360);
-    s.spamCps = std::clamp(s.spamCps, 2, 60);
-    s.spamHold = std::clamp(s.spamHold, 10, 90);
-    s.clickTicks = std::clamp(s.clickTicks, 1, 20);
+    visit(s, Reader{});
+    sanitize(s);
 }
 
 void saveState() {
-    auto* mod = Mod::get();
-    auto const& s = state();
-    mod->setSavedValue<bool>("noclip", s.noclip);
-    mod->setSavedValue<bool>("noclip-p1", s.noclipP1);
-    mod->setSavedValue<bool>("noclip-p2", s.noclipP2);
-    mod->setSavedValue<bool>("safe-mode", s.safeMode);
-    mod->setSavedValue<bool>("auto-safe", s.autoSafe);
-    mod->setSavedValue<bool>("speed-on", s.speedOn);
-    mod->setSavedValue<double>("speed", static_cast<double>(s.speed));
-    mod->setSavedValue<bool>("fps-on", s.fpsOn);
-    mod->setSavedValue<int>("fps", s.fps);
-    mod->setSavedValue<bool>("spam", s.spam);
-    mod->setSavedValue<int>("spam-cps", s.spamCps);
-    mod->setSavedValue<int>("spam-hold", s.spamHold);
-    mod->setSavedValue<bool>("click", s.click);
-    mod->setSavedValue<int>("click-ticks", s.clickTicks);
-    mod->setSavedValue<bool>("english", s.english);
-    mod->setSavedValue<bool>("tutorial-done", s.tutorialDone);
+    auto& s = state();
+    sanitize(s);
+    visit(s, Writer{});
+}
+
+void resetState() {
+    bool const english = state().english;
+    state() = State{};
+    state().english = english;
+    state().tutorialDone = true;
+    saveState();
 }
 
 bool savesBlocked() {
@@ -71,7 +148,7 @@ bool savesBlocked() {
     if (!s.autoSafe) {
         return false;
     }
-    return s.noclip || (s.speedOn && s.speed != 1.f) || s.spam || s.click;
+    return s.noclip || s.jumpHack || (s.speedOn && s.speed != 1.f) || s.spam || s.click;
 }
 
 void applySpeed(bool inLevel) {
@@ -81,25 +158,6 @@ void applySpeed(bool inLevel) {
         if (auto* scheduler = director->getScheduler()) {
             scheduler->setTimeScale(scale);
         }
-    }
-}
-
-void refreshFps() {
-    auto* director = CCDirector::get();
-    if (!director) {
-        return;
-    }
-    auto const& s = state();
-    if (s.fpsOn) {
-        if (baseInterval <= 0.0) {
-            baseInterval = director->getAnimationInterval();
-        }
-        director->setAnimationInterval(1.0 / static_cast<double>(std::clamp(s.fps, 30, 360)));
-        fpsApplied = true;
-    }
-    else if (fpsApplied && baseInterval > 0.0) {
-        director->setAnimationInterval(baseInterval);
-        fpsApplied = false;
     }
 }
 
@@ -113,7 +171,18 @@ void refreshBadge() {
         return;
     }
     badge->setString(tr(Text::Badge));
-    badge->setVisible(savesBlocked());
+    badge->setColor(unpackColor(state().accent));
+    badge->setVisible(state().showBadge && savesBlocked());
+}
+
+void applyLive() {
+    applySpeed(PlayLayer::get() != nullptr);
+    refreshBadge();
+    if (auto* play = PlayLayer::get()) {
+        if (play->m_uiLayer) {
+            play->m_uiLayer->setVisible(!state().hideUi);
+        }
+    }
 }
 
 }

@@ -1,5 +1,8 @@
 #include "core/state.hpp"
 #include "modules/assist.hpp"
+#include "modules/hud.hpp"
+#include <chrono>
+#include <Geode/modify/CCParticleSystemQuad.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/GJGameLevel.hpp>
 #include <Geode/modify/PlayLayer.hpp>
@@ -21,17 +24,20 @@ class $modify(MegaPlay, PlayLayer) {
         badge->setColor(ccc3(0, 229, 255));
         badge->setOpacity(160);
         this->addChild(badge, 1000);
-        megadav::refreshBadge();
-        megadav::applySpeed(true);
+        megadav::hudInit(this);
+        megadav::hudReset();
         megadav::assistReset();
+        megadav::applyLive();
         return true;
     }
 
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         auto const& s = megadav::state();
-        if (s.noclip && object != m_anticheatSpike) {
+        if (s.noclip && object != m_anticheatSpike && (!s.noclipPractice || m_isPracticeMode)) {
             bool const first = player == m_player1;
             if ((first && s.noclipP1) || (!first && s.noclipP2)) {
+                double const now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                megadav::hudBlocked(now);
                 return;
             }
         }
@@ -41,6 +47,7 @@ class $modify(MegaPlay, PlayLayer) {
     void resetLevel() {
         PlayLayer::resetLevel();
         megadav::assistReset();
+        megadav::applyLive();
     }
 
     void pauseGame(bool paused) {
@@ -71,6 +78,31 @@ class $modify(MegaPlayer, PlayerObject) {
             megadav::assistTick(play);
         }
         PlayerObject::update(deltaTime);
+        if (play && megadav::state().noTrail && (this == play->m_player1 || this == play->m_player2)) {
+            if (m_waveTrail) {
+                m_waveTrail->setVisible(false);
+            }
+            if (m_regularTrail) {
+                m_regularTrail->setVisible(false);
+            }
+        }
+    }
+
+    bool pushButton(PlayerButton button) {
+        auto* play = PlayLayer::get();
+        if (play && megadav::state().jumpHack && (this == play->m_player1 || this == play->m_player2)) {
+            m_isOnGround = true;
+        }
+        return PlayerObject::pushButton(button);
+    }
+};
+
+class $modify(MegaParticles, CCParticleSystemQuad) {
+    void draw() {
+        if (megadav::state().noParticles && PlayLayer::get()) {
+            return;
+        }
+        CCParticleSystemQuad::draw();
     }
 };
 
