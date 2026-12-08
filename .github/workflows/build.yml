@@ -1,0 +1,84 @@
+name: Build MegaDav
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - name: Windows
+            os: windows-latest
+            id: win
+          - name: macOS
+            os: macos-26-intel
+            id: mac
+          - name: iOS
+            os: macos-26-intel
+            id: ios
+            target: iOS
+            bindings-ref: d809df8ec8dd138e07fee335c2eba6df8c08acb8
+            configure-args: -DSKIP_BUILDING_CODEGEN=OFF
+          - name: Android32
+            os: ubuntu-latest
+            id: android32
+            target: Android32
+          - name: Android64
+            os: ubuntu-latest
+            id: android64
+            target: Android64
+
+    name: ${{ matrix.config.name }}
+    runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the mod
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: given
+          cli: latest
+          combine: true
+          target: ${{ matrix.config.target }}
+          use-lto: ${{ matrix.config.id != 'mac' }}
+          bindings-ref: ${{ matrix.config.bindings-ref }}
+          configure-args: ${{ matrix.config.configure-args }}
+
+  package:
+    name: Package builds
+    runs-on: ubuntu-latest
+    needs: ['build']
+    if: ${{ !cancelled() }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: geode-sdk/build-geode-mod/combine@61a56c697aea9655e3f31c6c1b83870431f30434
+        id: build
+        with:
+          zstd: false
+
+      - name: Verify the package is readable on ios
+        run: python3 tools/check-geode-compression.py "${{ steps.build.outputs.build-output }}"
+
+      - name: Verify the package contains every platform binary
+        run: python3 tools/check-geode-platforms.py "${{ steps.build.outputs.build-output }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MegaDav
+          path: ${{ steps.build.outputs.build-output }}

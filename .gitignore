@@ -1,0 +1,5 @@
+build/
+build-clang/
+.vs/
+.idea/
+*.geode
