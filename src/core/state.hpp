@@ -6,6 +6,10 @@ namespace megadav {
 
 constexpr int SPAM_MODES = 8;
 constexpr int CLICK_PRESETS = 8;
+constexpr int THEME_SLOTS = 3;
+constexpr int TPS_MIN = 30;
+constexpr int TPS_MAX = 1000;
+constexpr int TPS_NATIVE = 240;
 
 struct State {
     bool noclip = false;
@@ -22,6 +26,13 @@ struct State {
 
     bool speedOn = false;
     float speed = 1.f;
+
+    bool tpsOn = false;
+    int tps = 240;
+
+    bool extrapolate = false;
+    int extrapStrength = 100;
+    bool extrapCamera = true;
 
     bool spam = false;
     int spamTrigger = 0;
@@ -57,6 +68,19 @@ struct State {
     int ink = 0xFFFFFF;
     int uiScale = 100;
     int launcher = 0;
+    int launcherSize = 100;
+    int launcherOpacity = 100;
+    bool launcherPause = true;
+    int cardStyle = 0;
+    int borderWidth = 3;
+    int fontStyle = 0;
+    int textScale = 100;
+    int columns = 2;
+    int panelWidth = 100;
+    bool animations = true;
+    int slotAccent[THEME_SLOTS] = { -1, -1, -1 };
+    int slotPanel[THEME_SLOTS] = { -1, -1, -1 };
+    int slotInk[THEME_SLOTS] = { -1, -1, -1 };
 
     bool english = true;
     bool tutorialDone = false;
@@ -70,5 +94,8 @@ bool savesBlocked();
 void applySpeed(bool inLevel);
 void refreshBadge();
 void applyLive();
+bool tpsActive();
+int effectiveTps();
+void applyTickRate();
 
 }

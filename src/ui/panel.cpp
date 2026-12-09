@@ -1,4 +1,5 @@
 #include "panel.hpp"
+#include "core/config.hpp"
 #include "core/state.hpp"
 #include "core/theme.hpp"
 #include "modules/assist.hpp"
@@ -14,6 +15,8 @@ namespace {
 constexpr float PI = 3.14159265358979323846f;
 constexpr float SPEED_PRESETS[] = { .5f, .75f, 1.f, 1.25f, 1.5f, 2.f, 3.f, 4.f };
 constexpr int SPEED_PRESET_COUNT = 8;
+constexpr int TPS_PRESETS[] = { 60, 120, 240, 360, 480, 720, 960 };
+constexpr int TPS_PRESET_COUNT = 7;
 
 PanelItem toggleItem(Text label, bool on, std::function<void()> act, int gear = -1) {
     PanelItem item;
@@ -70,6 +73,25 @@ std::string scopeName(int scope) {
     return scope == 1 ? tr(Text::ScopeWave) : (scope == 2 ? tr(Text::ScopeOther) : tr(Text::ScopeAll));
 }
 
+PanelItem rawButtonItem(std::string label, std::string sub, std::function<void()> act, int swatch = -1, int gear = -1) {
+    PanelItem item;
+    item.kind = PanelItem::Kind::Button;
+    item.label = std::move(label);
+    item.value = std::move(sub);
+    item.act = std::move(act);
+    item.swatch = swatch;
+    item.gear = gear;
+    return item;
+}
+
+std::string cardStyleName(int style) {
+    return style == 1 ? tr(Text::CardOutline) : (style == 2 ? tr(Text::CardFlat) : tr(Text::CardFilled));
+}
+
+std::string fontName(int style) {
+    return style == 1 ? tr(Text::FontChat) : tr(Text::FontBig);
+}
+
 std::string launcherName(int style) {
     return style == 1 ? tr(Text::LaunchAccent) : (style == 2 ? tr(Text::LaunchGlass) : tr(Text::LaunchWhite));
 }
@@ -114,9 +136,15 @@ bool MegaPanel::init() {
     build();
 
     float const scale = static_cast<float>(state().uiScale) / 100.f;
-    m_card->setScale(scale * .9f);
-    m_card->runAction(CCEaseBackOut::create(CCScaleTo::create(.2f, scale)));
-    this->runAction(CCFadeTo::create(.15f, pal().dimOp));
+    if (state().animations) {
+        m_card->setScale(scale * .9f);
+        m_card->runAction(CCEaseBackOut::create(CCScaleTo::create(.2f, scale)));
+        this->runAction(CCFadeTo::create(.15f, pal().dimOp));
+    }
+    else {
+        m_card->setScale(scale);
+        this->setOpacity(pal().dimOp);
+    }
     m_ready = true;
     return true;
 }
@@ -149,11 +177,15 @@ void MegaPanel::dragTo(CCTouch* touch) {
 }
 
 bool MegaPanel::ccTouchBegan(CCTouch* touch, CCEvent*) {
+    clearPress();
     m_pressed = hitAt(touch);
     m_drag = -1;
     if (m_pressed >= 0 && m_hits[m_pressed].drag) {
         m_drag = m_pressed;
         dragTo(touch);
+    }
+    else if (m_pressed >= 0 && m_hits[m_pressed].act) {
+        showPress(m_pressed);
     }
     return true;
 }
@@ -165,6 +197,7 @@ void MegaPanel::ccTouchMoved(CCTouch* touch, CCEvent*) {
 }
 
 void MegaPanel::ccTouchEnded(CCTouch* touch, CCEvent*) {
+    clearPress();
     if (m_drag >= 0) {
         m_drag = -1;
         m_pressed = -1;
@@ -190,6 +223,7 @@ void MegaPanel::ccTouchEnded(CCTouch* touch, CCEvent*) {
 }
 
 void MegaPanel::ccTouchCancelled(CCTouch*, CCEvent*) {
+    clearPress();
     m_pressed = -1;
     m_drag = -1;
 }
@@ -209,13 +243,48 @@ void MegaPanel::close() {
 void MegaPanel::goBack() {
     m_screen = Screen::Main;
     m_page = 0;
+    m_animate = true;
     build();
 }
 
 void MegaPanel::openScreen(int screen) {
     m_screen = static_cast<Screen>(screen);
     m_page = 0;
+    m_animate = true;
     build();
+}
+
+void MegaPanel::showPress(int index) {
+    if (index < 0 || index >= static_cast<int>(m_hits.size())) {
+        return;
+    }
+    auto const rect = m_hits[index].rect;
+    auto* glow = CCLayerColor::create(ccc4(255, 255, 255, 38), rect.size.width, rect.size.height);
+    glow->setPosition(rect.origin);
+    m_card->addChild(glow, 20);
+    m_pressNode = glow;
+}
+
+void MegaPanel::clearPress() {
+    if (m_pressNode) {
+        m_pressNode->removeFromParentAndCleanup(true);
+        m_pressNode = nullptr;
+    }
+}
+
+void MegaPanel::animateIn() {
+    if (!state().animations || !m_content) {
+        return;
+    }
+    auto* content = static_cast<CCNodeRGBA*>(m_content);
+    content->setOpacity(0);
+    content->setPositionY(-8.f);
+    content->runAction(CCFadeIn::create(.14f));
+    content->runAction(CCEaseOut::create(CCMoveTo::create(.14f, CCPoint(0.f, 0.f)), 2.f));
+}
+
+void MegaPanel::notify(char const* message) {
+    Notification::create(message, NotificationIcon::None, 1.2f)->show();
 }
 
 void MegaPanel::addHit(CCRect rect, std::function<void()> act) {
@@ -226,7 +295,7 @@ void MegaPanel::addHit(CCRect rect, std::function<void()> act) {
 }
 
 float MegaPanel::colW() const {
-    return (m_w - 24.f - 8.f) * .5f;
+    return (m_w - 24.f - 8.f * static_cast<float>(m_cols - 1)) / static_cast<float>(m_cols);
 }
 
 float MegaPanel::colX(int col) const {
@@ -252,18 +321,29 @@ void MegaPanel::line(CCNode* parent, float x, float y, float w, float h, ccColor
 
 void MegaPanel::cardPlate(float x, float y, float w, float h, bool on) {
     auto const& p = pal();
-    plate(m_content, x, y, w, h, on ? p.cardOn : p.card, p.cardOp);
+    if (p.cardStyle == 1) {
+        plate(m_content, x, y, w, h, on ? p.accent : p.knob, 255);
+        plate(m_content, x + 2.f, y + 2.f, w - 4.f, h - 4.f, on ? p.cardOn : p.panel, p.glass ? std::min<unsigned char>(p.cardOp, 235) : 255);
+    }
+    else if (p.cardStyle == 2) {
+        plate(m_content, x, y, w, h, on ? p.cardOn : p.cardStep, static_cast<unsigned char>(p.cardOp * (on ? 100 : 70) / 100));
+    }
+    else {
+        plate(m_content, x, y, w, h, on ? p.cardOn : p.card, p.cardOp);
+    }
     if (p.shine) {
         line(m_content, x + 8.f, y + h - 2.f, w - 16.f, 1.f, ccColor3B{ 255, 255, 255 }, 90);
     }
 }
 
 CCLabelBMFont* MegaPanel::text(char const* value, float x, float y, float scale, ccColor3B color, CCPoint anchor, float maxWidth) {
-    auto* label = CCLabelBMFont::create(value, "bigFont.fnt");
-    label->setScale(scale);
-    float const width = label->getContentSize().width * scale;
+    auto const& p = pal();
+    auto* label = CCLabelBMFont::create(value, p.font);
+    float const sized = scale * p.textScale;
+    label->setScale(sized);
+    float const width = label->getContentSize().width * sized;
     if (maxWidth > 0.f && width > maxWidth) {
-        label->setScale(scale * maxWidth / width);
+        label->setScale(sized * maxWidth / width);
     }
     label->setColor(color);
     label->setAnchorPoint(anchor);
@@ -275,7 +355,8 @@ CCLabelBMFont* MegaPanel::text(char const* value, float x, float y, float scale,
 void MegaPanel::layout() {
     auto const win = CCDirector::get()->getWinSize();
     float const scale = static_cast<float>(state().uiScale) / 100.f;
-    m_w = std::min((win.width - 16.f) / scale, 500.f);
+    m_cols = std::clamp(state().columns, 2, 3);
+    m_w = std::min((win.width - 16.f) / scale, 500.f) * static_cast<float>(state().panelWidth) / 100.f;
     m_h = std::min((win.height - 14.f) / scale, 296.f);
     m_card->setContentSize(CCSize(m_w, m_h));
     if (m_ready) {
@@ -292,10 +373,13 @@ void MegaPanel::build() {
     if (m_content) {
         m_content->removeFromParentAndCleanup(true);
     }
+    clearPress();
     m_hits.clear();
     m_base = CCNode::create();
     m_card->addChild(m_base, 1);
-    m_content = CCNode::create();
+    auto* content = CCNodeRGBA::create();
+    content->setCascadeOpacityEnabled(true);
+    m_content = content;
     m_card->addChild(m_content, 5);
 
     drawBase();
@@ -315,6 +399,10 @@ void MegaPanel::build() {
         this->stopAllActions();
         this->setOpacity(pal().dimOp);
     }
+    if (m_animate) {
+        m_animate = false;
+        animateIn();
+    }
 }
 
 void MegaPanel::commit() {
@@ -326,7 +414,10 @@ void MegaPanel::commit() {
 void MegaPanel::drawBase() {
     auto const& p = pal();
     if (p.glass) {
-        plate(m_base, -2.f, -2.f, m_w + 4.f, m_h + 4.f, p.accent, 75);
+        if (p.borderW > 0) {
+            float const border = std::max(1.f, static_cast<float>(p.borderW) - 1.f);
+            plate(m_base, -border, -border, m_w + border * 2.f, m_h + border * 2.f, p.accent, 75);
+        }
         plate(m_base, 0.f, 0.f, m_w, m_h, p.panel, p.panelOp);
         if (p.shine) {
             line(m_base, 14.f, m_h - 3.f, m_w - 28.f, 1.5f, ccColor3B{ 255, 255, 255 }, 120);
@@ -334,7 +425,10 @@ void MegaPanel::drawBase() {
         }
     }
     else {
-        plate(m_base, -3.f, -3.f, m_w + 6.f, m_h + 6.f, p.accent, 255);
+        float const border = static_cast<float>(p.borderW);
+        if (border > 0.f) {
+            plate(m_base, -border, -border, m_w + border * 2.f, m_h + border * 2.f, p.accent, 255);
+        }
         plate(m_base, 0.f, 0.f, m_w, m_h, p.panel, 255);
     }
 }
@@ -348,6 +442,11 @@ Text MegaPanel::screenTitle() const {
         case Screen::Speed: return Text::Speed;
         case Screen::Glass: return Text::Glass;
         case Screen::Colors: return Text::Colors;
+        case Screen::Tps: return Text::TpsBypass;
+        case Screen::Extrap: return Text::Extrapolation;
+        case Screen::Layout: return Text::Layout;
+        case Screen::Themes: return Text::Themes;
+        case Screen::Launcher: return Text::LauncherTitle;
         default: return Text::Title;
     }
 }
@@ -385,6 +484,7 @@ void MegaPanel::drawTabs() {
         text(tr(labels[index]), x + width * .5f, m_h - 63.f, .32f, selected ? p.onAccent : p.dim, CCPoint(.5f, .5f), width - 10.f);
         if (m_step < 0) {
             addHit(CCRect(x, m_h - 82.f, width, 38.f), [this, index] {
+                m_animate = index != m_tab;
                 m_tab = index;
                 m_page = 0;
                 build();
@@ -432,12 +532,17 @@ void MegaPanel::drawItem(PanelItem const& item, float x, float y, float w, float
         case Kind::Button: {
             cardPlate(x, y, w, h, false);
             bool const sub = !item.value.empty();
-            float const reserve = item.gear >= 0 ? 80.f : 40.f;
+            float const reserve = (item.gear >= 0 ? 80.f : 40.f) + (item.swatch >= 0 ? 30.f : 0.f);
+            if (item.swatch >= 0) {
+                float const swatchX = x + w - (item.gear >= 0 ? 70.f : 34.f) - 6.f;
+                plate(m_content, swatchX - 2.f, mid - 10.f, 26.f, 20.f, p.ink, 200);
+                plate(m_content, swatchX, mid - 8.f, 22.f, 16.f, unpackColor(item.swatch));
+            }
             text(item.label.c_str(), x + 12.f, mid + (sub ? 8.f : 0.f), .38f, p.ink, CCPoint(0.f, .5f), w - reserve);
             if (sub) {
                 text(item.value.c_str(), x + 12.f, mid - 9.f, .3f, p.accent, CCPoint(0.f, .5f), w - reserve);
             }
-            if (item.gear < 0) {
+            if (item.gear < 0 && item.swatch < 0) {
                 text(">", x + w - 18.f, mid, .5f, p.accent, CCPoint(.5f, .5f));
             }
             addHit(CCRect(x, y, w, h), item.act);
@@ -497,7 +602,7 @@ void MegaPanel::drawItems(std::vector<PanelItem> const& items) {
     float const top = main ? m_h - 84.f : m_h - 52.f;
     float const rowH = main ? 50.f : 48.f;
     float const stride = main ? 58.f : 54.f;
-    int const perPage = rows * 2;
+    int const perPage = rows * m_cols;
     int const count = static_cast<int>(items.size());
     int const pages = std::max(1, (count + perPage - 1) / perPage);
     m_page = std::clamp(m_page, 0, pages - 1);
@@ -507,8 +612,8 @@ void MegaPanel::drawItems(std::vector<PanelItem> const& items) {
         if (index >= count) {
             break;
         }
-        float const x = colX(slot % 2);
-        float const y = top - rowH - static_cast<float>(slot / 2) * stride;
+        float const x = colX(slot % m_cols);
+        float const y = top - rowH - static_cast<float>(slot / m_cols) * stride;
         drawItem(items[index], x, y, colW(), rowH);
     }
 
@@ -521,10 +626,12 @@ void MegaPanel::drawItems(std::vector<PanelItem> const& items) {
         text(fmt::format("{}/{}", m_page + 1, pages).c_str(), cx, 17.f, .34f, p.ink, CCPoint(.5f, .5f));
         addHit(CCRect(cx - 80.f, 0.f, 62.f, 34.f), [this, pages] {
             m_page = (m_page + pages - 1) % pages;
+            m_animate = true;
             build();
         });
         addHit(CCRect(cx + 18.f, 0.f, 62.f, 34.f), [this, pages] {
             m_page = (m_page + 1) % pages;
+            m_animate = true;
             build();
         });
     }
@@ -650,25 +757,31 @@ std::vector<PanelItem> MegaPanel::collect() {
             }
             else if (m_tab == 2) {
                 v.push_back(toggleItem(Text::Speed, s.speedOn, flip(&State::speedOn), static_cast<int>(Screen::Speed)));
+#if MEGADAV_TPS
+                v.push_back(toggleItem(Text::TpsBypass, s.tpsOn, flip(&State::tpsOn), static_cast<int>(Screen::Tps)));
+#else
+                v.push_back(lockedItem(Text::TpsBypass, Text::TpsUnavailable));
+#endif
+#if MEGADAV_EXTRAPOLATE
+                v.push_back(toggleItem(Text::Extrapolation, s.extrapolate, flip(&State::extrapolate), static_cast<int>(Screen::Extrap)));
+#endif
                 v.push_back(stepItem(Text::Speed, speedValue(), speedStep));
                 v.push_back(sliderItem(Text::SpeedSlider, speedValue(), (s.speed - .25f) / 4.75f, [setSpeed](float t) { setSpeed(.25f + t * 4.75f); }));
                 v.push_back(buttonItem(Text::SpeedPreset, speedValue(), cycleSpeed));
                 v.push_back(lockedItem(Text::Fps, Text::FpsLocked));
             }
             else if (m_tab == 3) {
+                PanelItem theme = buttonItem(Text::Theme, themeName(), cycleTheme, static_cast<int>(Screen::Colors));
+                theme.swatch = s.accent;
                 v.push_back(toggleItem(Text::Glass, s.glass, flip(&State::glass), static_cast<int>(Screen::Glass)));
-                v.push_back(buttonItem(Text::Theme, themeName(), cycleTheme, static_cast<int>(Screen::Colors)));
+                v.push_back(std::move(theme));
+                v.push_back(buttonItem(Text::Themes, "", [this] { openScreen(static_cast<int>(Screen::Themes)); }));
+                v.push_back(buttonItem(Text::Layout, "", [this] { openScreen(static_cast<int>(Screen::Layout)); }));
+                v.push_back(buttonItem(Text::LauncherTitle, launcherName(s.launcher), [this] { openScreen(static_cast<int>(Screen::Launcher)); }));
                 v.push_back(toggleItem(Text::CpsHud, s.cpsHud, flip(&State::cpsHud)));
                 v.push_back(toggleItem(Text::ClicksHud, s.clicksHud, flip(&State::clicksHud)));
                 v.push_back(toggleItem(Text::DeathsHud, s.deathsHud, flip(&State::deathsHud)));
                 v.push_back(toggleItem(Text::TimerHud, s.timerHud, flip(&State::timerHud)));
-                v.push_back(stepItem(Text::UiScale, fmt::format("{}%", s.uiScale), bump(&State::uiScale, 5, 70, 120)));
-                v.push_back(buttonItem(Text::Launcher, launcherName(s.launcher), [this] {
-                    auto& st = state();
-                    st.launcher = (st.launcher + 1) % 3;
-                    commit();
-                }));
-                v.push_back(buttonItem(Text::Colors, "", [this] { openScreen(static_cast<int>(Screen::Colors)); }));
             }
             else {
                 v.push_back(buttonItem(Text::Language, tr(Text::LanguageName), [this] {
@@ -757,6 +870,130 @@ std::vector<PanelItem> MegaPanel::collect() {
                 state().dim = static_cast<int>(std::lround(t * 90.f));
                 commit();
             }));
+            break;
+        case Screen::Tps: {
+            auto setTps = [this](int value) {
+                auto& st = state();
+                st.tps = std::clamp(value, TPS_MIN, TPS_MAX);
+                commit();
+            };
+            v.push_back(toggleItem(Text::TpsBypass, s.tpsOn, flip(&State::tpsOn)));
+            v.push_back(stepItem(Text::TpsValue, fmt::format("{}", s.tps), [setTps](int dir) {
+                int const now = state().tps;
+                int const amount = now >= 240 ? 20 : 10;
+                setTps(now + dir * amount);
+            }));
+            v.push_back(sliderItem(Text::TpsSlider, fmt::format("{}", s.tps), static_cast<float>(s.tps - TPS_MIN) / static_cast<float>(TPS_MAX - TPS_MIN), [setTps](float t) {
+                int const raw = TPS_MIN + static_cast<int>(std::lround(t * static_cast<float>(TPS_MAX - TPS_MIN)));
+                setTps((raw + 2) / 5 * 5);
+            }));
+            v.push_back(buttonItem(Text::TpsPreset, fmt::format("{}", s.tps), [setTps] {
+                int const now = state().tps;
+                int next = TPS_PRESETS[0];
+                for (int i = 0; i < TPS_PRESET_COUNT; ++i) {
+                    if (TPS_PRESETS[i] > now) {
+                        next = TPS_PRESETS[i];
+                        break;
+                    }
+                }
+                setTps(next);
+            }));
+            v.push_back(lockedItem(Text::TpsNote, Text::TpsNoteSub));
+            break;
+        }
+        case Screen::Extrap:
+            v.push_back(toggleItem(Text::Extrapolation, s.extrapolate, flip(&State::extrapolate)));
+            v.push_back(sliderItem(Text::ExtrapStrength, fmt::format("{}%", s.extrapStrength), static_cast<float>(s.extrapStrength - 10) / 90.f, [this](float t) {
+                state().extrapStrength = 10 + static_cast<int>(std::lround(t * 90.f));
+                commit();
+            }));
+            v.push_back(toggleItem(Text::ExtrapCamera, s.extrapCamera, flip(&State::extrapCamera)));
+            v.push_back(lockedItem(Text::ExtrapNote, Text::ExtrapNoteSub));
+            break;
+        case Screen::Layout:
+            v.push_back(buttonItem(Text::CardStyle, cardStyleName(s.cardStyle), [this] {
+                auto& st = state();
+                st.cardStyle = (st.cardStyle + 1) % 3;
+                commit();
+            }));
+            v.push_back(stepItem(Text::Border, fmt::format("{}", s.borderWidth), bump(&State::borderWidth, 1, 0, 6)));
+            v.push_back(buttonItem(Text::FontStyle, fontName(s.fontStyle), [this] {
+                auto& st = state();
+                st.fontStyle = (st.fontStyle + 1) % 2;
+                commit();
+            }));
+            v.push_back(stepItem(Text::TextSize, fmt::format("{}%", s.textScale), bump(&State::textScale, 5, 80, 130)));
+            v.push_back(buttonItem(Text::Columns, fmt::format("{}", s.columns), [this] {
+                auto& st = state();
+                st.columns = st.columns == 2 ? 3 : 2;
+                m_page = 0;
+                commit();
+            }));
+            v.push_back(stepItem(Text::PanelWidth, fmt::format("{}%", s.panelWidth), bump(&State::panelWidth, 5, 70, 100)));
+            v.push_back(toggleItem(Text::Animations, s.animations, flip(&State::animations)));
+            v.push_back(stepItem(Text::UiScale, fmt::format("{}%", s.uiScale), bump(&State::uiScale, 5, 70, 120)));
+            v.push_back(buttonItem(Text::ResetLayout, "", [this] {
+                auto& st = state();
+                State const fresh{};
+                st.cardStyle = fresh.cardStyle;
+                st.borderWidth = fresh.borderWidth;
+                st.fontStyle = fresh.fontStyle;
+                st.textScale = fresh.textScale;
+                st.columns = fresh.columns;
+                st.panelWidth = fresh.panelWidth;
+                st.animations = fresh.animations;
+                st.uiScale = fresh.uiScale;
+                m_page = 0;
+                commit();
+            }));
+            break;
+        case Screen::Themes: {
+            bool const en = s.english;
+            for (int slot = 0; slot < THEME_SLOTS; ++slot) {
+                std::string const name = fmt::format("{} {}", en ? "Slot" : "Ranura", slot + 1);
+                bool const used = slotUsed(slot);
+                v.push_back(rawButtonItem(name, used ? (en ? "tap to load" : "toca para cargar") : (en ? "empty" : "vacia"), [this, slot] {
+                    if (loadSlot(slot)) {
+                        commit();
+                    }
+                    else {
+                        notify(tr(Text::SlotEmpty));
+                    }
+                }, used ? s.slotAccent[slot] : -1));
+                v.push_back(rawButtonItem(fmt::format("{} {}", en ? "Save to" : "Guardar en", slot + 1), en ? "current colors" : "colores actuales", [this, slot] {
+                    saveSlot(slot);
+                    notify(tr(Text::SlotSaved));
+                    commit();
+                }, s.accent));
+            }
+            v.push_back(buttonItem(Text::CopyTheme, "", [this] {
+                geode::utils::clipboard::write(exportTheme());
+                notify(tr(Text::ThemeCopied));
+            }));
+            v.push_back(buttonItem(Text::PasteTheme, "", [this] {
+                if (importTheme(geode::utils::clipboard::read())) {
+                    notify(tr(Text::ThemeApplied));
+                    commit();
+                }
+                else {
+                    notify(tr(Text::ThemeMissing));
+                }
+            }));
+            v.push_back(buttonItem(Text::RandomTheme, "", [this] {
+                randomizeColors();
+                commit();
+            }));
+            break;
+        }
+        case Screen::Launcher:
+            v.push_back(buttonItem(Text::Launcher, launcherName(s.launcher), [this] {
+                auto& st = state();
+                st.launcher = (st.launcher + 1) % 3;
+                commit();
+            }));
+            v.push_back(stepItem(Text::LaunchSize, fmt::format("{}%", s.launcherSize), bump(&State::launcherSize, 10, 60, 150)));
+            v.push_back(stepItem(Text::LaunchOpacity, fmt::format("{}%", s.launcherOpacity), bump(&State::launcherOpacity, 10, 30, 100)));
+            v.push_back(toggleItem(Text::LaunchPause, s.launcherPause, flip(&State::launcherPause)));
             break;
         case Screen::Colors:
             v.push_back(channel(Text::AccentR, &State::accent, 16));

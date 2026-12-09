@@ -1,7 +1,11 @@
+#include "core/config.hpp"
 #include "core/state.hpp"
+#include "modules/extrapolate.hpp"
 #include "modules/assist.hpp"
 #include "modules/hud.hpp"
+#include <algorithm>
 #include <chrono>
+#include <type_traits>
 #include <Geode/modify/CCParticleSystemQuad.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/GJGameLevel.hpp>
@@ -45,30 +49,64 @@ class $modify(MegaPlay, PlayLayer) {
     }
 
     void resetLevel() {
+        megadav::extrapReset();
         PlayLayer::resetLevel();
         megadav::assistReset();
         megadav::applyLive();
     }
 
     void pauseGame(bool paused) {
+        megadav::extrapRestore();
         megadav::assistReset();
         PlayLayer::pauseGame(paused);
     }
 
     void onQuit() {
+        megadav::extrapReset();
         megadav::applySpeed(false);
         megadav::assistReset();
         PlayLayer::onQuit();
     }
+
+#if MEGADAV_EXTRAPOLATE
+    CheckpointObject* createCheckpoint() {
+        megadav::extrapRestore();
+        return PlayLayer::createCheckpoint();
+    }
+#endif
 };
 
 class $modify(MegaBase, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool first) {
+        megadav::extrapRestore();
         if (megadav::assistIntercept(this, down, button, first)) {
             return;
         }
         GJBaseGameLayer::handleButton(down, button, first);
     }
+
+    void update(float delta) {
+        megadav::extrapBegin(this);
+        GJBaseGameLayer::update(delta);
+        megadav::extrapEnd(this, delta);
+    }
+
+#if MEGADAV_TPS
+    float getModifiedDelta(float delta) {
+        auto const& s = megadav::state();
+        if (!megadav::tpsActive()) {
+            return GJBaseGameLayer::getModifiedDelta(delta);
+        }
+        float const warp = std::min(m_gameState.m_timeWarp, 1.f);
+        float const step = (1.f / static_cast<float>(s.tps)) * warp;
+        using Extra = std::remove_reference_t<decltype(m_extraDelta)>;
+        Extra const total = static_cast<Extra>(delta) + m_extraDelta;
+        int const steps = std::max(0, static_cast<int>(total / static_cast<Extra>(step)));
+        float const used = static_cast<float>(steps) * step;
+        m_extraDelta = total - static_cast<Extra>(used);
+        return used;
+    }
+#endif
 };
 
 class $modify(MegaPlayer, PlayerObject) {
@@ -77,7 +115,12 @@ class $modify(MegaPlayer, PlayerObject) {
         if (play && this == play->m_player1 && !play->m_isPaused) {
             megadav::assistTick(play);
         }
+        bool const tracked = play && (this == play->m_player1 || this == play->m_player2);
+        CCPoint const before = tracked ? this->getPosition() : CCPoint(0.f, 0.f);
         PlayerObject::update(deltaTime);
+        if (tracked) {
+            megadav::extrapTick(this, this == play->m_player1, before, this->getPosition(), deltaTime);
+        }
         if (play && megadav::state().noTrail && (this == play->m_player1 || this == play->m_player2)) {
             if (m_waveTrail) {
                 m_waveTrail->setVisible(false);

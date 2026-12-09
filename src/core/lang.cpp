@@ -32,10 +32,10 @@ constexpr Pair STEP_BODIES[TUTORIAL_STEPS] = {
       "Toca una tarjeta para activar un truco.\nLa tuerca de una tarjeta abre su\npagina de ajustes." },
     { "Spam Assist pulses the jump button at\nyour CPS, per game mode. Click Assist\ntrims every tap to a tick limit.",
       "Spam Assist pulsa el salto a tus CPS,\npor modo de juego. Click Assist\nrecorta cada toque a un limite de ticks." },
-    { "Slow down or speed up the game with\nthe stepper, the slider or a preset.\nFPS unlock is locked for now.",
-      "Frena o acelera el juego con los\nbotones, la barra o un preajuste.\nLos FPS libres estan bloqueados por ahora." },
-    { "Pick a theme, mix your own colors or\nturn on Liquid Glass. Counters for CPS\nand clicks live here too.",
-      "Elige un tema, mezcla tus colores o\nactiva Liquid Glass. Aqui tambien estan\nlos contadores de CPS y clics." },
+    { "Slow down or speed up the game with\nthe stepper, the slider or a preset.\nTPS Bypass and Frame Extrapolation live here too.",
+      "Frena o acelera el juego con los\nbotones, la barra o un preajuste.\nAqui estan tambien TPS libres y la Extrapolacion." },
+    { "Pick a theme, mix your own colors, save\nthem in slots or change the layout, font\nand launcher. Counters live here too.",
+      "Elige un tema, mezcla tus colores, guardalos\nen ranuras o cambia el diseno, la fuente\ny el boton. Aqui estan los contadores." },
     { "Auto Safe turns on safe mode while\nany cheat is active, so your stats\nand records stay clean.",
       "Seguro auto activa el modo seguro\nmientras haya un truco activo, asi\ntus datos y records quedan limpios." }
 };

@@ -17,6 +17,7 @@ struct PanelItem {
     bool on = false;
     float t = 0.f;
     int gear = -1;
+    int swatch = -1;
     std::function<void()> act;
     std::function<void(int)> step;
     std::function<void(float)> drag;
@@ -27,7 +28,7 @@ public:
     static MegaPanel* open();
 
 protected:
-    enum class Screen { Main, NoClip, Safe, Spam, Click, Speed, Glass, Colors };
+    enum class Screen { Main, NoClip, Safe, Spam, Click, Speed, Glass, Colors, Tps, Extrap, Layout, Themes, Launcher };
 
     struct Hit {
         cocos2d::CCRect rect;
@@ -49,6 +50,9 @@ protected:
     int m_pressed = -1;
     int m_drag = -1;
     bool m_ready = false;
+    bool m_animate = false;
+    int m_cols = 2;
+    cocos2d::CCNode* m_pressNode = nullptr;
     Screen m_screen = Screen::Main;
 
     bool init() override;
@@ -67,6 +71,10 @@ protected:
     void drawItems(std::vector<PanelItem> const& items);
     void drawItem(PanelItem const& item, float x, float y, float w, float h);
     void drawTutorial();
+    void showPress(int index);
+    void clearPress();
+    void animateIn();
+    void notify(char const* message);
     void drawGear(float cx, float cy);
     std::vector<PanelItem> collect();
     Text screenTitle() const;

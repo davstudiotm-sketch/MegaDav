@@ -87,7 +87,7 @@ void hudUpdate(PlayLayer* layer, int tick) {
         text += fmt::format("{} {}\n", tr(Text::DeathsHud), blocked);
     }
     if (s.timerHud) {
-        text += fmt::format("{:.1f}s\n", static_cast<double>(assistAttemptTicks()) / 240.0);
+        text += fmt::format("{:.1f}s\n", static_cast<double>(assistAttemptTicks()) / static_cast<double>(effectiveTps()));
     }
     if (s.statusHud) {
         text += assistStatus();

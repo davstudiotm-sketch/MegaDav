@@ -1,3 +1,18 @@
+# 1.4.0-beta.1
+
+- Pre-release: this is a beta, expect rough edges and report anything that breaks
+- New hack: TPS Bypass, set the physics ticks per second from 30 to 1000 with a stepper, a slider and presets. It changes the physics, so saves stay blocked while it is active
+- New hack: Frame Extrapolation, a visual smoothing for players and camera that fills the gap between physics ticks. It has a strength slider and a camera switch, and it never touches the real physics
+- Change: spam assist cps and the attempt timer now follow the active TPS
+- New: layout page with card style (filled, outline, flat), border width, font (big or chat), text size, two or three columns, panel width, animations and ui scale
+- New: my themes page with three save slots, random theme, and copy or paste a theme as a short code
+- New: 8 more theme presets, 20 in total
+- New: launcher page with button style, size, opacity and a switch for the pause menu button
+- New: panel cards react when pressed, and tabs and pages fade in. Both can be turned off with the animations switch
+- New: the theme card and the slots show a color swatch
+- Change: the visual tab was reorganized, ui scale moved into layout and the button style into the launcher page
+- Everything from 1.3 is kept
+
 # 1.3.0-beta.1
 
 - Pre-release: this is a beta, expect rough edges and report anything that breaks

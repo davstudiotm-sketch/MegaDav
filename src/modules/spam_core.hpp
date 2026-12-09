@@ -7,6 +7,7 @@
 namespace megadav::spam {
 
 constexpr double TICK_RATE = 240.0;
+inline double tickRate = TICK_RATE;
 
 struct Meter {
     static constexpr int CAP = 8;
@@ -90,7 +91,7 @@ struct Pulse {
     }
 
     int step(unsigned tick, double cps, double fraction) {
-        double const period = TICK_RATE / std::clamp(cps, 1.0, 120.0);
+        double const period = tickRate / std::clamp(cps, 1.0, 120.0);
         if (held && tick >= releaseAt) {
             held = false;
             return -1;

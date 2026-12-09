@@ -1,6 +1,8 @@
 #include "state.hpp"
 #include "lang.hpp"
 #include "theme.hpp"
+#include "config.hpp"
+#include "modules/spam_core.hpp"
 #include <algorithm>
 #include <string>
 
@@ -49,6 +51,11 @@ void visit(State& s, F&& f) {
     f("hide-ui", s.hideUi);
     f("speed-on", s.speedOn);
     f("speed", s.speed);
+    f("tps-on", s.tpsOn);
+    f("tps", s.tps);
+    f("extrapolate", s.extrapolate);
+    f("extrap-strength", s.extrapStrength);
+    f("extrap-camera", s.extrapCamera);
     f("spam", s.spam);
     f("spam-trigger", s.spamTrigger);
     f("spam-trigger-cps", s.spamTriggerCps);
@@ -83,6 +90,25 @@ void visit(State& s, F&& f) {
     f("ink", s.ink);
     f("ui-scale", s.uiScale);
     f("launcher", s.launcher);
+    f("launcher-size", s.launcherSize);
+    f("launcher-opacity", s.launcherOpacity);
+    f("launcher-pause", s.launcherPause);
+    f("card-style", s.cardStyle);
+    f("border-width", s.borderWidth);
+    f("font-style", s.fontStyle);
+    f("text-scale", s.textScale);
+    f("columns", s.columns);
+    f("panel-width", s.panelWidth);
+    f("animations", s.animations);
+    for (int i = 0; i < THEME_SLOTS; ++i) {
+        std::string const index = std::to_string(i);
+        std::string const a = "slot-accent-" + index;
+        std::string const p = "slot-panel-" + index;
+        std::string const k = "slot-ink-" + index;
+        f(a.c_str(), s.slotAccent[i]);
+        f(p.c_str(), s.slotPanel[i]);
+        f(k.c_str(), s.slotInk[i]);
+    }
     f("english", s.english);
     f("tutorial-done", s.tutorialDone);
 }
@@ -103,7 +129,22 @@ void sanitize(State& s) {
     s.clickScope = std::clamp(s.clickScope, 0, 2);
     s.glassOpacity = std::clamp(s.glassOpacity, 20, 100);
     s.dim = std::clamp(s.dim, 0, 90);
-    s.theme = std::clamp(s.theme, -1, 11);
+    s.theme = std::clamp(s.theme, -1, PRESET_COUNT - 1);
+    s.tps = std::clamp(s.tps, TPS_MIN, TPS_MAX);
+    s.extrapStrength = std::clamp(s.extrapStrength, 10, 100);
+    s.cardStyle = std::clamp(s.cardStyle, 0, 2);
+    s.borderWidth = std::clamp(s.borderWidth, 0, 6);
+    s.fontStyle = std::clamp(s.fontStyle, 0, 1);
+    s.textScale = std::clamp(s.textScale, 80, 130);
+    s.columns = std::clamp(s.columns, 2, 3);
+    s.panelWidth = std::clamp(s.panelWidth, 70, 100);
+    s.launcherSize = std::clamp(s.launcherSize, 60, 150);
+    s.launcherOpacity = std::clamp(s.launcherOpacity, 30, 100);
+    for (int i = 0; i < THEME_SLOTS; ++i) {
+        s.slotAccent[i] = s.slotAccent[i] < 0 ? -1 : (s.slotAccent[i] & 0xFFFFFF);
+        s.slotPanel[i] = s.slotPanel[i] < 0 ? -1 : (s.slotPanel[i] & 0xFFFFFF);
+        s.slotInk[i] = s.slotInk[i] < 0 ? -1 : (s.slotInk[i] & 0xFFFFFF);
+    }
     s.accent &= 0xFFFFFF;
     s.panel &= 0xFFFFFF;
     s.ink &= 0xFFFFFF;
@@ -124,6 +165,7 @@ void loadState() {
     auto& s = state();
     visit(s, Reader{});
     sanitize(s);
+    applyTickRate();
 }
 
 void saveState() {
@@ -134,8 +176,14 @@ void saveState() {
 
 void resetState() {
     bool const english = state().english;
+    State const old = state();
     state() = State{};
     state().english = english;
+    for (int i = 0; i < THEME_SLOTS; ++i) {
+        state().slotAccent[i] = old.slotAccent[i];
+        state().slotPanel[i] = old.slotPanel[i];
+        state().slotInk[i] = old.slotInk[i];
+    }
     state().tutorialDone = true;
     saveState();
 }
@@ -148,7 +196,24 @@ bool savesBlocked() {
     if (!s.autoSafe) {
         return false;
     }
-    return s.noclip || s.jumpHack || (s.speedOn && s.speed != 1.f) || s.spam || s.click;
+    return s.noclip || s.jumpHack || (s.speedOn && s.speed != 1.f) || tpsActive() || s.spam || s.click;
+}
+
+bool tpsActive() {
+#if MEGADAV_TPS
+    auto const& s = state();
+    return s.tpsOn && s.tps != TPS_NATIVE;
+#else
+    return false;
+#endif
+}
+
+int effectiveTps() {
+    return tpsActive() ? state().tps : TPS_NATIVE;
+}
+
+void applyTickRate() {
+    spam::tickRate = static_cast<double>(effectiveTps());
 }
 
 void applySpeed(bool inLevel) {
@@ -176,6 +241,7 @@ void refreshBadge() {
 }
 
 void applyLive() {
+    applyTickRate();
     applySpeed(PlayLayer::get() != nullptr);
     refreshBadge();
     if (auto* play = PlayLayer::get()) {

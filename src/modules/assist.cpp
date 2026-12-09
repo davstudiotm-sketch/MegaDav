@@ -87,7 +87,7 @@ int spamStep(Slot& slot, PlayerObject* player, unsigned tick) {
     double const up = player->m_isUpsideDown ? -1.0 : 1.0;
     double const x = player->getPositionX();
     double const y = player->getPositionY();
-    double const period = spam::TICK_RATE / slot.cps;
+    double const period = spam::tickRate / slot.cps;
     double const fraction = s.spamHold / 100.0;
     if (mode == Wave && s.spamPath != 0) {
         slot.slope.observe(x, y);

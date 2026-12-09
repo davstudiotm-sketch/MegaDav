@@ -3,7 +3,7 @@
 #define MEGADAV_TEXTS(X) \
     X(Title, "MegaDav", "MegaDav") \
     X(Beta, "BETA", "BETA") \
-    X(Credits, "v1.3.0 pre-release  DavStudio", "v1.3.0 pre-release  DavStudio") \
+    X(Credits, "v1.4.0 pre-release  DavStudio", "v1.4.0 pre-release  DavStudio") \
     X(TabHacks, "Hacks", "Trucos") \
     X(TabAssist, "Assists", "Asistentes") \
     X(TabSpeed, "Speed", "Velocidad") \
@@ -58,6 +58,45 @@
     X(ScopeWave, "Wave only", "Solo wave") \
     X(ScopeOther, "No wave", "Sin wave") \
     X(StatusHud, "Assist Status", "Estado asistente") \
+    X(TpsBypass, "TPS Bypass", "TPS libres") \
+    X(TpsValue, "TPS", "TPS") \
+    X(TpsSlider, "TPS Slider", "Barra de TPS") \
+    X(TpsPreset, "TPS Preset", "TPS rapido") \
+    X(TpsNote, "Changes the physics", "Cambia la fisica") \
+    X(TpsNoteSub, "Saves stay blocked while it is active", "El guardado queda bloqueado mientras este activo") \
+    X(TpsUnavailable, "Not available on iOS yet", "Aun no disponible en iOS") \
+    X(Extrapolation, "Frame Extrapolation", "Extrapolacion de frames") \
+    X(ExtrapStrength, "Strength", "Intensidad") \
+    X(ExtrapCamera, "Smooth Camera", "Camara suave") \
+    X(ExtrapNote, "Visual only", "Solo visual") \
+    X(ExtrapNoteSub, "Smooths motion when TPS is below your FPS", "Suaviza el movimiento si los TPS son menores que tus FPS") \
+    X(Layout, "Layout", "Diseno") \
+    X(CardStyle, "Card Style", "Estilo de tarjeta") \
+    X(CardFilled, "Filled", "Rellena") \
+    X(CardOutline, "Outline", "Contorno") \
+    X(CardFlat, "Flat", "Plana") \
+    X(Border, "Border", "Borde") \
+    X(FontStyle, "Font", "Fuente") \
+    X(FontBig, "Big", "Grande") \
+    X(FontChat, "Chat", "Chat") \
+    X(TextSize, "Text Size", "Tamano de texto") \
+    X(Columns, "Columns", "Columnas") \
+    X(PanelWidth, "Panel Width", "Ancho del panel") \
+    X(Animations, "Animations", "Animaciones") \
+    X(ResetLayout, "Reset Layout", "Restaurar diseno") \
+    X(Themes, "My Themes", "Mis temas") \
+    X(RandomTheme, "Random Theme", "Tema aleatorio") \
+    X(CopyTheme, "Copy Theme", "Copiar tema") \
+    X(PasteTheme, "Paste Theme", "Pegar tema") \
+    X(LauncherTitle, "Launcher", "Boton") \
+    X(LaunchSize, "Button Size", "Tamano del boton") \
+    X(LaunchOpacity, "Button Opacity", "Opacidad del boton") \
+    X(LaunchPause, "Pause Menu Button", "Boton en pausa") \
+    X(ThemeCopied, "Theme copied", "Tema copiado") \
+    X(ThemeApplied, "Theme applied", "Tema aplicado") \
+    X(ThemeMissing, "No theme in the clipboard", "No hay un tema en el portapapeles") \
+    X(SlotEmpty, "That slot is empty", "Esa ranura esta vacia") \
+    X(SlotSaved, "Theme saved", "Tema guardado") \
     X(Glass, "Liquid Glass", "Liquid Glass") \
     X(GlassOpacity, "Glass Opacity", "Opacidad") \
     X(GlassShine, "Glass Shine", "Brillo cristal") \
@@ -90,7 +129,7 @@
     X(Tutorial, "Replay Tutorial", "Ver tutorial") \
     X(ResetAll, "Reset All", "Restaurar todo") \
     X(About, "About", "Acerca de") \
-    X(AboutSub, "1.3 beta pre-release", "1.3 beta pre-release") \
+    X(AboutSub, "1.4 beta pre-release", "1.4 beta pre-release") \
     X(On, "ON", "ACTIVO") \
     X(Off, "OFF", "APAGADO") \
     X(Hint, "Tap a card to change it. The gear opens its settings.", "Toca una tarjeta para cambiarla. La tuerca abre sus ajustes.") \
