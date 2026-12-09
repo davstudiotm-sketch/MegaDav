@@ -16,3 +16,8 @@ A compact mega hack panel built for touch screens.
 - CPS counter, click counter, noclip hit counter and attempt timer
 
 Open it with the white D button in the main menu or in the pause menu. Tap the gear on a card for its settings.
+
+
+## Technical references
+
+MegaDav development reviewed the public Eclipse Menu source by Eclipse Team as a technical reference. No Eclipse source files or implementation code were copied into this UI redesign.

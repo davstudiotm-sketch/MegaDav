@@ -1,3 +1,18 @@
+# Unreleased — Mobile UI redesign
+
+- Interface: replaced the five top-level tabs with two sections: Mods and Click Assist
+- Speed Hack: moved speed scaling into the CCScheduler update delta hook instead of changing the scheduler global time scale; based on review of Eclipse’s scheduler implementation, independently implemented
+- TPS Bypass: added guards for zero/invalid time-warp values, invalid deltas and non-finite timestep calculations to prevent division-by-zero and invalid tick conversion
+- Interface: increased the default layout to three columns and four rows to reduce pagination
+- Interface: reduced card height, spacing, label size and switch dimensions
+- Interface: changed switch knobs, stepper controls, settings gears and the close control to circular controls
+- About: replaced the empty About action with a dedicated information screen showing version, developer, technical reference and build verification status
+- Interface: increased the panel maximum width and height while keeping it constrained to the screen
+- Tutorial: updated section guidance for the two-section navigation
+- Reference research: reviewed Eclipse implementations for TPS Bypass, Speedhack, VSync, FPS Bypass, Noclip, Show Trajectory and Show Hitboxes; no Eclipse implementation was copied into MegaDav
+- Compatibility: no Eclipse hooks or platform-specific patches have been ported in this development step
+- Testing: source-level edits only; Android/desktop compilation and in-game interaction remain unverified
+
 # 1.4.0-beta.1
 
 - Pre-release: this is a beta, expect rough edges and report anything that breaks

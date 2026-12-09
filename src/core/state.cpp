@@ -216,14 +216,7 @@ void applyTickRate() {
     spam::tickRate = static_cast<double>(effectiveTps());
 }
 
-void applySpeed(bool inLevel) {
-    auto const& s = state();
-    float const scale = (inLevel && s.speedOn) ? std::clamp(s.speed, 0.25f, 5.f) : 1.f;
-    if (auto* director = CCDirector::get()) {
-        if (auto* scheduler = director->getScheduler()) {
-            scheduler->setTimeScale(scale);
-        }
-    }
+void applySpeed(bool) {
 }
 
 void refreshBadge() {

@@ -75,7 +75,7 @@ struct State {
     int borderWidth = 3;
     int fontStyle = 0;
     int textScale = 100;
-    int columns = 2;
+    int columns = 3;
     int panelWidth = 100;
     bool animations = true;
     int slotAccent[THEME_SLOTS] = { -1, -1, -1 };

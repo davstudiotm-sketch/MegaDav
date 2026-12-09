@@ -5,14 +5,25 @@
 #include "modules/hud.hpp"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <type_traits>
 #include <Geode/modify/CCParticleSystemQuad.hpp>
+#include <Geode/modify/CCScheduler.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/GJGameLevel.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 
 using namespace geode::prelude;
+
+class $modify(MegaScheduler, cocos2d::CCScheduler) {
+    void update(float dt) override {
+        auto const& s = megadav::state();
+        auto* play = PlayLayer::get();
+        float const speed = play && s.speedOn ? std::clamp(s.speed, 0.25f, 5.f) : 1.f;
+        cocos2d::CCScheduler::update(dt * speed);
+    }
+};
 
 class $modify(MegaPlay, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
@@ -97,10 +108,22 @@ class $modify(MegaBase, GJBaseGameLayer) {
         if (!megadav::tpsActive()) {
             return GJBaseGameLayer::getModifiedDelta(delta);
         }
-        float const warp = std::min(m_gameState.m_timeWarp, 1.f);
+        float const warp = std::clamp(m_gameState.m_timeWarp, 0.f, 1.f);
+        if (!std::isfinite(warp) || warp <= 1e-6f) {
+            m_extraDelta = 0;
+            return 0.f;
+        }
         float const step = (1.f / static_cast<float>(s.tps)) * warp;
+        if (!std::isfinite(step) || step <= 1e-6f || !std::isfinite(delta) || delta < 0.f) {
+            m_extraDelta = 0;
+            return 0.f;
+        }
         using Extra = std::remove_reference_t<decltype(m_extraDelta)>;
         Extra const total = static_cast<Extra>(delta) + m_extraDelta;
+        if (!std::isfinite(static_cast<double>(total)) || total < 0) {
+            m_extraDelta = 0;
+            return 0.f;
+        }
         int const steps = std::max(0, static_cast<int>(total / static_cast<Extra>(step)));
         float const used = static_cast<float>(steps) * step;
         m_extraDelta = total - static_cast<Extra>(used);

@@ -28,7 +28,7 @@ public:
     static MegaPanel* open();
 
 protected:
-    enum class Screen { Main, NoClip, Safe, Spam, Click, Speed, Glass, Colors, Tps, Extrap, Layout, Themes, Launcher };
+    enum class Screen { Main, NoClip, Safe, Spam, Click, Speed, Glass, Colors, Tps, Extrap, Layout, Themes, Launcher, About };
 
     struct Hit {
         cocos2d::CCRect rect;

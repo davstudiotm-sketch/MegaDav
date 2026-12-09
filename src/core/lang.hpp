@@ -4,6 +4,8 @@
     X(Title, "MegaDav", "MegaDav") \
     X(Beta, "BETA", "BETA") \
     X(Credits, "v1.4.0 pre-release  DavStudio", "v1.4.0 pre-release  DavStudio") \
+    X(TabMods, "Mods", "Mods") \
+    X(TabClickAssist, "Click Assist", "Click Assist") \
     X(TabHacks, "Hacks", "Trucos") \
     X(TabAssist, "Assists", "Asistentes") \
     X(TabSpeed, "Speed", "Velocidad") \
@@ -129,7 +131,11 @@
     X(Tutorial, "Replay Tutorial", "Ver tutorial") \
     X(ResetAll, "Reset All", "Restaurar todo") \
     X(About, "About", "Acerca de") \
-    X(AboutSub, "1.4 beta pre-release", "1.4 beta pre-release") \
+    X(AboutSub, "Development build", "Compilacion de desarrollo") \
+    X(AboutVersion, "Version", "Version") \
+    X(AboutDeveloper, "Developer", "Desarrollador") \
+    X(AboutReference, "Technical reference", "Referencia tecnica") \
+    X(AboutBuild, "Build status", "Estado de compilacion") \
     X(On, "ON", "ACTIVO") \
     X(Off, "OFF", "APAGADO") \
     X(Hint, "Tap a card to change it. The gear opens its settings.", "Toca una tarjeta para cambiarla. La tuerca abre sus ajustes.") \
